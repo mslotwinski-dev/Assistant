@@ -1,70 +1,42 @@
 <template>
   <Layout>
-    <div
-      v-for="department in departments"
+    <DepartmentCard
+      v-for="department in filteredDepartments"
       :key="department.id"
-      class="department"
-      :style="{
-        backgroundImage: `url('/static/departments/${department.id}.jpg')`,
-      }"
-      @click="pick(department.id)"
-    >
-      <div class="push" />
-      <div class="text">
-        {{ department.name }}
-      </div>
-    </div>
+      :id="department.id"
+      :name="department.name"
+      @click="pick"
+    />
   </Layout>
 </template>
 
-<script lang="ts">
-import { defineComponent } from 'vue'
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useStore } from 'vuex'
 import Layout from '@/layouts/Home.vue'
-import departments from '@/data'
+import DepartmentCard from '@/components/DepartmentCard.vue'
+import { useCurriculum } from '@/composables/useCurriculum'
 
-export default defineComponent({
-  data() {
-    return {
-      departments,
-    }
-  },
-  components: {
-    Layout,
-  },
+const router = useRouter()
+const store = useStore()
+const { departmentsData } = useCurriculum()
 
-  methods: {
-    pick(id: string) {
-      this.$router.push(`/department/${id}`)
-    },
-  },
+const filteredDepartments = computed(() => {
+  const level = store.state.degreeLevel
+  if (!level) return departmentsData.value
+
+  const levelKey = level === 'Inżynierskie' ? 'bsc' : 'msc'
+  return departmentsData.value.filter((d) =>
+    d.majors.some((m) => m[levelKey].length > 0)
+  )
 })
+
+const pick = (id: string) => {
+  router.push(`/department/${id}`)
+}
 </script>
 
 <style lang="scss">
-.department {
-  display: block;
-  width: 400px;
-  height: 250px;
-  background: url('https://www.iberdrola.com/documents/20125/40303/Biotecnologia_746x419.jpg/5b49ef00-95ae-cad9-d383-d8c933d600b6?t=1627276463435');
-  background-size: cover;
-  border-radius: 10px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  transition: transform 0.3s;
-  user-select: none;
-
-  &:hover {
-    transform: scale(1.02);
-    cursor: pointer;
-  }
-
-  .text {
-    background: #e3e3e3cc;
-    font-size: 19px;
-    font-weight: 500;
-    padding: 10px;
-  }
-}
+// Global styles or layout-specific styles if any
 </style>

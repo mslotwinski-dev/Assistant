@@ -1,39 +1,53 @@
 <template>
-  <Layout>
-    <div class="name">{{ departament.name }}</div>
-    <div class="description">{{ departament.description }}</div>
+  <Layout v-if="department">
+    <div class="name">{{ department.name }}</div>
+    <div class="description">{{ department.description }}</div>
 
-    <div class="major" v-for="major in departament.majors" :key="major.id">
-      <div class="major-name">{{ major.name }}</div>
-      <router-link
-        :to="`/program/${departament.id}/${major.id}/bsc`"
-        v-if="major.bsc.length"
-      >
-        <div class="type">Studia inżynierskie</div>
-      </router-link>
-      <router-link
-        :to="`/program/${departament.id}/${major.id}/msc`"
-        v-if="major.msc.length"
-      >
-        <div class="type">Studia magisterskie</div>
-      </router-link>
-    </div>
+    <MajorItem
+      v-for="major in filteredMajors"
+      :key="major.id"
+      :id="major.id"
+      :name="major.name"
+      :department-id="department.id"
+      :bsc-count="major.bsc.length"
+      :msc-count="major.msc.length"
+    />
   </Layout>
 </template>
 
-<script lang="ts">
-import { defineComponent } from 'vue'
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { useStore } from 'vuex'
 import Layout from '@/layouts/Department.vue'
-import departments from '@/data'
-export default defineComponent({
-  data() {
-    return {
-      departament: departments.find((d) => d.id === this.$route.params.id),
-    }
-  },
-  components: {
-    Layout,
-  },
+import MajorItem from '@/components/MajorItem.vue'
+import { useCurriculum } from '@/composables/useCurriculum'
+
+const route = useRoute()
+const store = useStore()
+const { departmentsData } = useCurriculum()
+
+const departmentId = computed(() => route.params.id as string)
+const department = computed(() =>
+  departmentsData.value.find((d) => d.id === departmentId.value)
+)
+
+interface Major {
+  id: string
+  name: string
+  bsc: any[]
+  msc: any[]
+}
+
+const filteredMajors = computed(() => {
+  if (!department.value) return []
+  const level = store.state.degreeLevel
+  if (!level) return department.value.majors as Major[]
+
+  const levelKey = level === 'Inżynierskie' ? 'bsc' : 'msc'
+  return (department.value.majors as Major[]).filter(
+    (m) => m[levelKey].length > 0
+  )
 })
 </script>
 
@@ -46,32 +60,7 @@ export default defineComponent({
 
 .description {
   font-size: 16px;
-  margin-bottom: 20px;
-}
-
-.major {
-  margin-bottom: 15px;
-
-  .major-name {
-    font-size: 20px;
-    font-weight: 500;
-    &:before {
-      content: '';
-      display: inline-block;
-      width: 8px;
-      height: 20px;
-      background-color: $main;
-      margin-right: 20px;
-    }
-  }
-
-  .type {
-    color: $dark;
-    margin: 10px;
-    transition: color 0.3s;
-    &:hover {
-      color: $main;
-    }
-  }
+  margin-bottom: 30px;
+  color: $dark_gray;
 }
 </style>
